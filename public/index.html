@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DARK-ALPHA-API | Next-Gen API Gateway</title>
+  <style>
+    :root {
+      --bg: #07070a;
+      --glass: rgba(18, 18, 24, 0.58);
+      --border: rgba(255, 45, 85, 0.22);
+      --border-soft: rgba(255, 255, 255, 0.08);
+      --neon: #ff1e42;
+      --neon-glow: rgba(255, 30, 66, 0.45);
+      --text: #f4f4f8;
+      --muted: #9898a8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      background: radial-gradient(circle at 15% 15%, rgba(255, 30, 66, 0.14), transparent 35%),
+                  radial-gradient(circle at 85% 80%, rgba(160, 0, 40, 0.14), transparent 40%),
+                  var(--bg);
+      color: var(--text); min-height: 100vh; overflow-x: hidden;
+    }
+    header {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px 28px; background: rgba(10, 10, 15, 0.72);
+      backdrop-filter: blur(18px); border-bottom: 1px solid var(--border);
+    }
+    .logo { font-size: 1.35rem; font-weight: 800; letter-spacing: 1.5px; color: #fff; text-shadow: 0 0 14px var(--neon-glow); }
+    .logo span { color: var(--neon); }
+    nav { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .btn {
+      padding: 8px 16px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--glass); color: var(--text); cursor: pointer; font-weight: 600;
+      transition: 0.2s; backdrop-filter: blur(10px);
+    }
+    .btn:hover { border-color: var(--neon); box-shadow: 0 0 14px var(--neon-glow); }
+    .btn-primary { background: linear-gradient(135deg, #ff1e42, #b80028); border: none; color: #fff; box-shadow: 0 0 16px var(--neon-glow); }
+    .btn-sm { padding: 5px 10px; font-size: 0.82rem; border-radius: 8px; }
+    .container { max-width: 1200px; margin: 28px auto; padding: 0 20px 60px; }
+    .glass-card {
+      background: var(--glass); backdrop-filter: blur(18px);
+      border: 1px solid var(--border-soft); border-radius: 16px; padding: 22px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.45); margin-bottom: 20px;
+    }
+    .neon-card { border-color: var(--border); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 0.72rem;
+      font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
+      background: rgba(255, 30, 66, 0.16); color: #ff5c77; border: 1px solid var(--border);
+    }
+    .badge-coin { background: rgba(255, 193, 7, 0.15); color: #ffd54f; border-color: rgba(255, 193, 7, 0.35); }
+    .badge-ver { background: rgba(0, 230, 118, 0.12); color: #00e676; border-color: rgba(0, 230, 118, 0.3); }
+    .tabs { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+    .tab.active { background: var(--neon); border-color: var(--neon); color: #fff; box-shadow: 0 0 12px var(--neon-glow); }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border-soft); background: rgba(8, 8, 12, 0.75);
+      color: var(--text); outline: none; margin-top: 6px; margin-bottom: 12px;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--neon); box-shadow: 0 0 10px var(--neon-glow); }
+    pre {
+      background: #0a0a0f; border: 1px solid var(--border-soft); border-radius: 12px;
+      padding: 14px; overflow-x: auto; font-size: 0.85rem; color: #b7ffdf; max-height: 360px;
+    }
+    .hidden { display: none !important; }
+    .stat-row { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+    .stat-box { flex: 1; min-width: 180px; }
+    .stat-val { font-size: 1.7rem; font-weight: 800; color: var(--neon); margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 10px; text-align: left; border-bottom: 1px solid var(--border-soft); }
+    th { color: var(--muted); font-weight: 600; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .param-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .param-row input { margin: 0; }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72); backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+    }
+    .modal { width: 100%; max-width: 440px; max-height: 92vh; overflow-y: auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">DARK-<span>ALPHA</span>-API</div>
+    <nav id="nav-actions">
+      <button class="btn" onclick="showView('catalog')">APIs</button>
+      <button class="btn hidden" id="nav-dashboard" onclick="showView('dashboard')">Dashboard</button>
+      <button class="btn hidden" id="nav-admin" onclick="showView('admin')">Admin Panel</button>
+      <button class="btn btn-primary" id="nav-login" onclick="openAuthModal('login')">Login / Register</button>
+      <button class="btn hidden" id="nav-logout" onclick="logout()">Logout</button>
+    </nav>
+  </header>
+
+  <div class="container">
+    <!-- CATALOG VIEW -->
+    <section id="view-catalog">
+      <div class="glass-card neon-card">
+        <h1 style="font-size:1.9rem; margin-bottom:8px;">High-Speed API Marketplace</h1>
+        <p class="muted">Explore categorized Search, Details & Download APIs. New accounts receive <strong>50 free coins</strong> instantly.</p>
+      </div>
+
+      <div class="tabs" id="cat-tabs">
+        <button class="btn tab active" onclick="filterCategory('All', this)">All APIs</button>
+        <button class="btn tab" onclick="filterCategory('Search', this)">Search API List</button>
+        <button class="btn tab" onclick="filterCategory('Details', this)">Details API List</button>
+        <button class="btn tab" onclick="filterCategory('Download', this)">Download API List</button>
+        <button class="btn tab" onclick="filterCategory('General', this)">General API List</button>
+      </div>
+
+      <div class="grid" id="api-grid"></div>
+    </section>
+
+    <!-- USER DASHBOARD -->
+    <section id="view-dashboard" class="hidden">
+      <div class="stat-row">
+        <div class="glass-card neon-card stat-box">
+          <div class="muted">User ID</div>
+          <div class="stat-val" id="dash-id">-</div>
+        </div>
+        <div class="glass-card neon-card stat-box">
+          <div class="muted">Coin Balance</div>
+          <div class="stat-val" id="dash-coins">0</div>
+        </div>
+        <div class="glass-card neon-card stat-box">
+          <div class="muted">Role</div>
+          <div class="stat-val" id="dash-role" style="text-transform:uppercase; font-size:1.3rem;">USER</div>
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <h3>Your API Key</h3>
+        <div class="row" style="margin-top:10px;">
+          <input type="text" id="dash-apikey" readonly style="margin:0; flex:1;" />
+          <button class="btn" onclick="copyApiKey()">Copy</button>
+          <button class="btn btn-primary" onclick="regenKey()">Regenerate</button>
+        </div>
+      </div>
+
+      <div class="glass-card neon-card">
+        <h3>Top Up Coins via WhatsApp</h3>
+        <p class="muted" style="margin:6px 0 14px;">Click below to send your User ID directly to the Admin on WhatsApp to top up your coin balance.</p>
+        <a id="wa-topup-btn" href="#" target="_blank" class="btn btn-primary" style="text-decoration:none; display:inline-block;">
+          Message Admin on WhatsApp
+        </a>
+      </div>
+    </section>
+
+    <!-- ADMIN PANEL -->
+    <section id="view-admin" class="hidden">
+      <div class="glass-card neon-card">
+        <h2 style="margin-bottom:14px;">Upload New API Module</h2>
+        <form id="upload-form" onsubmit="uploadApiModule(event)">
+          <div class="row">
+            <div style="flex:2; min-width:200px;">
+              <label class="muted">API Group Name</label>
+              <input type="text" id="up-name" placeholder="Enter API name" required />
+            </div>
+            <div style="flex:1; min-width:120px;">
+              <label class="muted">Version</label>
+              <input type="text" id="up-version" value="1.0.0" required />
+            </div>
+            <div style="flex:1; min-width:120px;">
+              <label class="muted">Default Coin Cost</label>
+              <input type="number" id="up-coins" value="1" min="0" required />
+            </div>
+          </div>
+          <div class="row">
+            <div style="flex:1; min-width:220px;">
+              <label class="muted">API JavaScript File (.js)</label>
+              <input type="file" id="up-js" accept=".js" required />
+            </div>
+            <div style="flex:1; min-width:220px;">
+              <label class="muted">package.json (auto-installs dependencies)</label>
+              <input type="file" id="up-pkg" accept=".json" />
+            </div>
+          </div>
+          <div>
+            <label class="muted">Extra Binary / Helper Files (optional: e.g. yt-dlp.exe, ffmpeg.exe, cookies.txt)</label>
+            <input type="file" id="up-bins" multiple />
+          </div>
+          <button type="submit" class="btn btn-primary">Upload, Install & Auto-Publish</button>
+        </form>
+        <pre id="upload-log" class="hidden" style="margin-top:14px;"></pre>
+      </div>
+
+      <div class="glass-card">
+        <h3 style="margin-bottom:12px;">Manage Published APIs (Coin Cost & Version)</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>Name</th><th>Category</th><th>Version</th><th>Coins</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="admin-apis-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <h3 style="margin-bottom:12px;">Manage Users & Top Up Coins</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Username</th><th>Email</th><th>Coins</th><th>Top Up</th></tr>
+            </thead>
+            <tbody id="admin-users-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- AUTH MODAL -->
+  <div id="auth-modal" class="modal-bg hidden">
+    <div class="glass-card neon-card modal">
+      <h2 id="auth-title" style="margin-bottom:14px;">Login</h2>
+      <form onsubmit="submitAuth(event)">
+        <div id="auth-username-wrap" class="hidden">
+          <label class="muted">Username</label>
+          <input type="text" id="auth-username" placeholder="username" />
+        </div>
+        <label class="muted">Email</label>
+        <input type="email" id="auth-email" required placeholder="you@example.com" />
+        <label class="muted">Password</label>
+        <input type="password" id="auth-password" required placeholder="••••••••" />
+        <div class="row" style="justify-content:space-between; margin-top:8px;">
+          <button type="submit" class="btn btn-primary" id="auth-submit-btn">Login</button>
+          <button type="button" class="btn" onclick="toggleAuthMode()" id="auth-switch-btn">Create Account (+50 Coins)</button>
+          <button type="button" class="btn btn-sm" onclick="closeAuthModal()">Close</button>
+        </div>
+      </form>
+      <p id="auth-error" style="color:#ff5c77; margin-top:10px; font-size:0.86rem;"></p>
+    </div>
+  </div>
+
+  <!-- LIVE API TESTER MODAL (AUTO QUERY PARAMS) -->
+  <div id="tester-modal" class="modal-bg hidden">
+    <div class="glass-card neon-card modal" style="max-width:720px;">
+      <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+        <h3 id="tester-title">Test API</h3>
+        <button class="btn btn-sm" onclick="closeTester()">Close</button>
+      </div>
+
+      <div style="margin-bottom:10px;">
+        <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+          <label class="muted">Query Parameters (auto-detected)</label>
+          <button type="button" class="btn btn-sm" onclick="addParamRow('', '')">+ Add Param</button>
+        </div>
+        <div id="tester-params-container"></div>
+      </div>
+
+      <label class="muted">Generated Request URL</label>
+      <input type="text" id="tester-url" />
+      <div class="row" style="margin-bottom:12px;">
+        <button class="btn btn-primary" onclick="runApiTest()">Send Request</button>
+        <span class="muted" id="tester-cost"></span>
+      </div>
+      <pre id="tester-output">// Response JSON will appear here</pre>
+    </div>
+  </div>
+
+  <script>
+    let state = {
+      token: localStorage.getItem("da_token") || "",
+      user: null,
+      apis: [],
+      category: "All",
+      authMode: "login",
+      adminWhatsapp: "94770000000",
+      activeTestApi: null
+    };
+
+    async function init() {
+      const cfg = await fetch("/api/config").then(r => r.json());
+      state.adminWhatsapp = cfg.admin_whatsapp;
+      await loadCatalog();
+      if (state.token) await loadMe();
+    }
+
+    async function loadCatalog() {
+      const res = await fetch("/api/catalog").then(r => r.json());
+      state.apis = res.apis || [];
+      renderCatalog();
+    }
+
+    async function loadMe() {
+      const res = await fetch("/api/auth/me", {
+        headers: { Authorization: "Bearer " + state.token }
+      });
+      if (!res.ok) { logout(); return; }
+      const data = await res.json();
+      state.user = data.user;
+      updateNav();
+      renderDashboard();
+    }
+
+    function updateNav() {
+      const logged = Boolean(state.user);
+      document.getElementById("nav-login").classList.toggle("hidden", logged);
+      document.getElementById("nav-logout").classList.toggle("hidden", !logged);
+      document.getElementById("nav-dashboard").classList.toggle("hidden", !logged);
+      document.getElementById("nav-admin").classList.toggle("hidden", !(logged && state.user.role === "admin"));
+    }
+
+    function showView(name) {
+      ["catalog", "dashboard", "admin"].forEach(v => {
+        document.getElementById("view-" + v).classList.toggle("hidden", v !== name);
+      });
+      if (name === "admin") loadAdminData();
+      if (name === "dashboard" && state.user) loadMe();
+    }
+
+    function filterCategory(cat, btn) {
+      state.category = cat;
+      document.querySelectorAll("#cat-tabs .tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderCatalog();
+    }
+
+    function renderCatalog() {
+      const grid = document.getElementById("api-grid");
+      const list = state.category === "All"
+        ? state.apis
+        : state.apis.filter(a => a.category.toLowerCase() === state.category.toLowerCase());
+
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="glass-card"><p class="muted">No APIs published in this category yet.</p></div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(a => `
+        <div class="glass-card neon-card">
+          <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+            <span class="badge">${a.category}</span>
+            <div class="row" style="gap:6px;">
+              <span class="badge badge-ver">v${a.version}</span>
+              <span class="badge badge-coin">${a.coin_cost} Coins</span>
+            </div>
+          </div>
+          <h3 style="font-size:1.05rem; margin-bottom:6px;">${a.name}</h3>
+          <p class="muted" style="word-break:break-all; margin-bottom:12px;">${a.method} ${a.endpoint_path}</p>
+          <button class="btn btn-primary btn-sm" onclick='openTester(${JSON.stringify(a).replace(/'/g, "&#39;")})'>Test API</button>
+        </div>
+      `).join("");
+    }
+
+    function renderDashboard() {
+      if (!state.user) return;
+      document.getElementById("dash-id").textContent = "#" + state.user.id;
+      document.getElementById("dash-coins").textContent = state.user.coins;
+      document.getElementById("dash-role").textContent = state.user.role;
+      document.getElementById("dash-apikey").value = state.user.api_key;
+      const msg = encodeURIComponent(`Hello Admin, I want to top up coins on DARK-ALPHA-API.\nMy User ID: ${state.user.id}\nUsername: ${state.user.username}`);
+      document.getElementById("wa-topup-btn").href = `https://wa.me/${state.adminWhatsapp}?text=${msg}`;
+    }
+
+    function copyApiKey() {
+      navigator.clipboard.writeText(document.getElementById("dash-apikey").value);
+      alert("API Key copied!");
+    }
+
+    async function regenKey() {
+      const res = await fetch("/api/auth/regenerate-key", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + state.token }
+      }).then(r => r.json());
+      state.user.api_key = res.api_key;
+      renderDashboard();
+    }
+
+    // AUTH MODAL
+    function openAuthModal(mode = "login") {
+      state.authMode = mode;
+      document.getElementById("auth-modal").classList.remove("hidden");
+      syncAuthModal();
+    }
+    function closeAuthModal() { document.getElementById("auth-modal").classList.add("hidden"); }
+    function toggleAuthMode() {
+      state.authMode = state.authMode === "login" ? "register" : "login";
+      syncAuthModal();
+    }
+    function syncAuthModal() {
+      const reg = state.authMode === "register";
+      document.getElementById("auth-title").textContent = reg ? "Create Account (+50 Coins)" : "Login";
+      document.getElementById("auth-username-wrap").classList.toggle("hidden", !reg);
+      document.getElementById("auth-submit-btn").textContent = reg ? "Register" : "Login";
+      document.getElementById("auth-switch-btn").textContent = reg ? "Already have an account?" : "Create Account (+50 Coins)";
+      document.getElementById("auth-error").textContent = "";
+    }
+
+    async function submitAuth(e) {
+      e.preventDefault();
+      const endpoint = state.authMode === "register" ? "/api/auth/register" : "/api/auth/login";
+      const payload = {
+        email: document.getElementById("auth-email").value,
+        password: document.getElementById("auth-password").value
+      };
+      if (state.authMode === "register") {
+        payload.username = document.getElementById("auth-username").value;
+      }
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById("auth-error").textContent = data.error || "Auth failed";
+        return;
+      }
+      state.token = data.token;
+      state.user = data.user;
+      localStorage.setItem("da_token", state.token);
+      closeAuthModal();
+      updateNav();
+      renderDashboard();
+      showView("dashboard");
+    }
+
+    function logout() {
+      state.token = ""; state.user = null;
+      localStorage.removeItem("da_token");
+      updateNav();
+      showView("catalog");
+    }
+
+    // LIVE TESTER WITH AUTO QUERY PARAMS
+    function addParamRow(key = "", val = "") {
+      const container = document.getElementById("tester-params-container");
+      const row = document.createElement("div");
+      row.className = "param-row";
+      row.innerHTML = `
+        <input type="text" class="p-key" placeholder="param name" value="${key}" style="flex:1;" oninput="rebuildTesterUrl()" />
+        <input type="text" class="p-val" placeholder="value" value="${val}" style="flex:2;" oninput="rebuildTesterUrl()" />
+        <button type="button" class="btn btn-sm" onclick="this.parentElement.remove(); rebuildTesterUrl();">X</button>
+      `;
+      container.appendChild(row);
+      rebuildTesterUrl();
+    }
+
+    function rebuildTesterUrl() {
+      if (!state.activeTestApi || !state.user) return;
+      const params = new URLSearchParams();
+      document.querySelectorAll("#tester-params-container .param-row").forEach(row => {
+        const k = row.querySelector(".p-key").value.trim();
+        const v = row.querySelector(".p-val").value;
+        if (k && v !== "") params.append(k, v);
+      });
+      params.append("apikey", state.user.api_key);
+      const base = `${location.origin}${state.activeTestApi.endpoint_path}`;
+      document.getElementById("tester-url").value = `${base}?${params.toString()}`;
+    }
+
+    function openTester(api) {
+      if (!state.user) { openAuthModal("login"); return; }
+      state.activeTestApi = api;
+      document.getElementById("tester-title").textContent = `${api.name} (v${api.version})`;
+      document.getElementById("tester-cost").textContent = `Cost: ${api.coin_cost} coins per request`;
+      const container = document.getElementById("tester-params-container");
+      container.innerHTML = "";
+
+      const detected = Array.isArray(api.query_params) ? api.query_params : [];
+      if (detected.length > 0) {
+        detected.forEach(p => addParamRow(p, ""));
+      } else {
+        addParamRow("", "");
+      }
+
+      rebuildTesterUrl();
+      document.getElementById("tester-output").textContent = "// Ready to test...";
+      document.getElementById("tester-modal").classList.remove("hidden");
+    }
+
+    function closeTester() { document.getElementById("tester-modal").classList.add("hidden"); }
+
+    async function runApiTest() {
+      const url = document.getElementById("tester-url").value.trim();
+      const out = document.getElementById("tester-output");
+      out.textContent = "Loading...";
+      try {
+        const res = await fetch(url);
+        const text = await res.text();
+        try {
+          out.textContent = JSON.stringify(JSON.parse(text), null, 2);
+        } catch {
+          out.textContent = text;
+        }
+        await loadMe();
+      } catch (err) {
+        out.textContent = "Error: " + err.message;
+      }
+    }
+
+    // ADMIN
+    async function loadAdminData() {
+      const [apisRes, usersRes] = await Promise.all([
+        fetch("/api/admin/apis", { headers: { Authorization: "Bearer " + state.token } }).then(r => r.json()),
+        fetch("/api/admin/users", { headers: { Authorization: "Bearer " + state.token } }).then(r => r.json())
+      ]);
+      document.getElementById("admin-apis-tbody").innerHTML = (apisRes.apis || []).map(a => `
+        <tr>
+          <td>${a.name}</td>
+          <td><span class="badge">${a.category}</span></td>
+          <td><input style="width:80px;margin:0" id="ver-${a.id}" value="${a.version}" /></td>
+          <td><input style="width:70px;margin:0" type="number" id="coin-${a.id}" value="${a.coin_cost}" /></td>
+          <td>
+            <button class="btn btn-sm btn-primary" onclick="saveApi(${a.id})">Save</button>
+            <button class="btn btn-sm" onclick="delApi(${a.id})">Delete</button>
+          </td>
+        </tr>
+      `).join("");
+
+      document.getElementById("admin-users-tbody").innerHTML = (usersRes.users || []).map(u => `
+        <tr>
+          <td>#${u.id}</td>
+          <td>${u.username}</td>
+          <td>${u.email}</td>
+          <td><strong>${u.coins}</strong></td>
+          <td class="row">
+            <input style="width:80px;margin:0" type="number" id="top-${u.id}" placeholder="+100" />
+            <button class="btn btn-sm btn-primary" onclick="topupUser(${u.id})">Add Coins</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function saveApi(id) {
+      const version = document.getElementById("ver-" + id).value;
+      const coin_cost = parseInt(document.getElementById("coin-" + id).value, 10) || 0;
+      await fetch("/api/admin/apis/" + id, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + state.token },
+        body: JSON.stringify({ version, coin_cost })
+      });
+      await loadCatalog();
+      alert("Updated!");
+    }
+
+    async function delApi(id) {
+      if (!confirm("Delete this API endpoint?")) return;
+      await fetch("/api/admin/apis/" + id, {
+        method: "DELETE",
+        headers: { Authorization: "Bearer " + state.token }
+      });
+      await loadCatalog();
+      await loadAdminData();
+    }
+
+    async function topupUser(id) {
+      const amount = parseInt(document.getElementById("top-" + id).value, 10);
+      if (!amount) return;
+      await fetch(`/api/admin/users/${id}/topup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + state.token },
+        body: JSON.stringify({ amount })
+      });
+      await loadAdminData();
+      alert("Coins updated!");
+    }
+
+    async function uploadApiModule(e) {
+      e.preventDefault();
+      const log = document.getElementById("upload-log");
+      log.classList.remove("hidden");
+      log.textContent = "Uploading files, installing dependencies & parsing routes/query params...";
+
+      const fd = new FormData();
+      fd.append("name", document.getElementById("up-name").value);
+      fd.append("version", document.getElementById("up-version").value);
+      fd.append("coin_cost", document.getElementById("up-coins").value);
+      fd.append("api_file", document.getElementById("up-js").files[0]);
+      const pkg = document.getElementById("up-pkg").files[0];
+      if (pkg) fd.append("package_json", pkg);
+      const bins = document.getElementById("up-bins").files;
+      for (let i = 0; i < bins.length; i++) {
+        fd.append("binary_files", bins[i]);
+      }
+
+      const res = await fetch("/api/admin/upload", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + state.token },
+        body: fd
+      });
+      const data = await res.json();
+      log.textContent = JSON.stringify(data, null, 2);
+      await loadCatalog();
+      await loadAdminData();
+    }
+
+    init();
+  </script>
+</body>
+</html>
